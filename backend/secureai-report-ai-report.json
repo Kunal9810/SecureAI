@@ -1,0 +1,173 @@
+{
+  "version": "1.0.0",
+  "tool": "SecureAI Code Analyzer — AI Refined",
+  "scan": {
+    "target": "C:\\Users\\Admin\\Desktop\\security2\\backend",
+    "timestamp": "2026-03-20T12:14:33Z",
+    "files_scanned": 139,
+    "ai_refinement": true
+  },
+  "ai_summary": {
+    "total_raw_findings": 12,
+    "ai_analyzed": 2,
+    "high_confidence_bypass": 10,
+    "false_positives_removed": 0,
+    "final_findings": 12,
+    "true_positives": 10,
+    "needs_review": 2
+  },
+  "summary": {
+    "total_findings": 12,
+    "critical": 2,
+    "high": 6,
+    "medium": 4,
+    "low": 0,
+    "info": 0
+  },
+  "findings": [
+    {
+      "rule": "LOGIC-MT-007",
+      "rule_title": "Export Endpoint Without Tenant Scoping — Bulk Data Exfiltration",
+      "file": "app\\api\\compliance.py",
+      "line": 261,
+      "severity": "critical",
+      "confidence": 55.0,
+      "ai_verdict": "needs_review",
+      "reason": "AI analysis unavailable — manual review recommended",
+      "suggested_fix": "",
+      "code_snippet": " 258    # ── GDPR — Data Portability ──────────────────────────────────\n 259    \n 260    \n 261 >> @router.get(\"/gdpr/export-my-data\")\n 262    async def gdpr_export(\n 263        user: User = Depends(get_current_user),\n 264        db: AsyncSession = Depends(get_db),"
+    },
+    {
+      "rule": "LOGIC-PRIV-004",
+      "rule_title": "Admin Endpoint Protected Only by Header-Derived Authorization",
+      "file": "app\\auth\\permissions.py",
+      "line": 11,
+      "severity": "critical",
+      "confidence": 55.0,
+      "ai_verdict": "needs_review",
+      "reason": "AI analysis unavailable — manual review recommended",
+      "suggested_fix": "",
+      "code_snippet": "   8    Usage:\n   9        from app.auth.permissions import require_permission, Permission\n  10    \n  11 >>     @router.get(\"/admin/users\")\n  12        async def list_users(\n  13            user = Depends(require_permission(Permission.USER_MANAGE)),\n  14        ):"
+    },
+    {
+      "rule": "SSRF-PY-003",
+      "rule_title": "aiohttp ClientSession with User-Controlled URL",
+      "file": "app\\services\\diff_detector.py",
+      "line": 218,
+      "severity": "high",
+      "confidence": 90.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "1. Implement async URL validation before making requests:\n   ```python\n   import aiohttp\n   import aiodns\n   import ipaddress\n\n   async def safe_async_fetch(user_url: str) -> bytes:\n       parsed = urlparse(user_url)\n       if parsed.scheme not in ('http', 'https'):\n           raise ValueError('Protocol not allowed')\n\n       resolver = aiodns.DNSResolver()\n       try:\n           result = await resolver.gethostbyname(parsed.hostname, socket.AF_INET)\n           ip = ipaddress.ip_address(result.addresses[0])\n           if ip.is_private or ip.is_loopback or ip.is_link_local:\n               raise ValueError('Internal IP not allowed')\n       except aiodns.error.DNSError:\n           raise ValueError('Cannot resolve hostname')\n\n       async with aiohttp.ClientSession() as session:\n           async with session.get(\n               user_url,\n               max_redirects=0,\n               timeout=aiohttp.ClientTimeout(total=5)\n           ) as resp:\n               return await resp.read()\n   ```\n2. Disable redirect following or validate each redirect destination.\n3. Avoid using UnixConnector with user-controlled paths.\n4. Set strict timeouts on all async HTTP requests.\n5. Implement rate limiting on SSRF-prone endpoints.\n",
+      "code_snippet": " 215    \n 216        try:\n 217            async with httpx.AsyncClient(timeout=timeout) as client:\n 218 >>             resp = await client.get(\n 219                    url,\n 220                    headers={\n 221                        \"Authorization\": f\"Bearer {token}\","
+    },
+    {
+      "rule": "DEVOPS-YAML-010",
+      "rule_title": "Missing Network Policy",
+      "file": "k8s\\helm\\templates\\hpa.yaml",
+      "line": 11,
+      "severity": "high",
+      "confidence": 88.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "## Kubernetes Network Policies\n- Create default-deny NetworkPolicies for each namespace\n- Explicitly allow only required ingress and egress traffic\n- Apply namespace-level isolation as a baseline\n\n## Default Deny Policy Template\n```yaml\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-all\n  namespace: my-namespace\nspec:\n  podSelector: {}\n  policyTypes:\n    - Ingress\n    - Egress\n```\n\n## CIS Benchmark References\n- CIS Kubernetes Benchmark 5.3.2: Ensure that all Namespaces have Network Policies defined\n\n## Additional Remediation\n- Use Calico or Cilium for advanced network policy features\n- Implement DNS-based egress policies to restrict external communication\n- Use Istio AuthorizationPolicy for L7 traffic control\n- Audit network policies with kubectl-who-can and network-policy-viewer\n",
+      "code_snippet": "   8    spec:\n   9      scaleTargetRef:\n  10        apiVersion: apps/v1\n  11 >>     kind: Deployment\n  12        name: {{ include \"secureai.fullname\" . }}-api\n  13      minReplicas: {{ .Values.autoscaling.api.minReplicas }}\n  14      maxReplicas: {{ .Values.autoscaling.api.maxReplicas }}"
+    },
+    {
+      "rule": "DEVOPS-YAML-010",
+      "rule_title": "Missing Network Policy",
+      "file": "k8s\\helm\\templates\\deployment-api.yaml",
+      "line": 1,
+      "severity": "high",
+      "confidence": 88.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "## Kubernetes Network Policies\n- Create default-deny NetworkPolicies for each namespace\n- Explicitly allow only required ingress and egress traffic\n- Apply namespace-level isolation as a baseline\n\n## Default Deny Policy Template\n```yaml\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-all\n  namespace: my-namespace\nspec:\n  podSelector: {}\n  policyTypes:\n    - Ingress\n    - Egress\n```\n\n## CIS Benchmark References\n- CIS Kubernetes Benchmark 5.3.2: Ensure that all Namespaces have Network Policies defined\n\n## Additional Remediation\n- Use Calico or Cilium for advanced network policy features\n- Implement DNS-based egress policies to restrict external communication\n- Use Istio AuthorizationPolicy for L7 traffic control\n- Audit network policies with kubectl-who-can and network-policy-viewer\n",
+      "code_snippet": "   1 >> apiVersion: apps/v1\n   2    kind: Deployment\n   3    metadata:\n   4      name: {{ include \"secureai.fullname\" . }}-api"
+    },
+    {
+      "rule": "DEVOPS-YAML-010",
+      "rule_title": "Missing Network Policy",
+      "file": "k8s\\helm\\templates\\deployment-worker.yaml",
+      "line": 2,
+      "severity": "high",
+      "confidence": 88.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "## Kubernetes Network Policies\n- Create default-deny NetworkPolicies for each namespace\n- Explicitly allow only required ingress and egress traffic\n- Apply namespace-level isolation as a baseline\n\n## Default Deny Policy Template\n```yaml\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-all\n  namespace: my-namespace\nspec:\n  podSelector: {}\n  policyTypes:\n    - Ingress\n    - Egress\n```\n\n## CIS Benchmark References\n- CIS Kubernetes Benchmark 5.3.2: Ensure that all Namespaces have Network Policies defined\n\n## Additional Remediation\n- Use Calico or Cilium for advanced network policy features\n- Implement DNS-based egress policies to restrict external communication\n- Use Istio AuthorizationPolicy for L7 traffic control\n- Audit network policies with kubectl-who-can and network-policy-viewer\n",
+      "code_snippet": "   1    {{- if .Values.worker.enabled }}\n   2 >> apiVersion: apps/v1\n   3    kind: Deployment\n   4    metadata:\n   5      name: {{ include \"secureai.fullname\" . }}-worker"
+    },
+    {
+      "rule": "AUTH-OAUTH-002",
+      "rule_title": "OAuth State Parameter Missing (CSRF)",
+      "file": "app\\auth\\oauth_github.py",
+      "line": 13,
+      "severity": "high",
+      "confidence": 85.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "Always include a cryptographically random state parameter in OAuth requests. Validate the state parameter in the callback to prevent CSRF.\n",
+      "code_snippet": "  10    \n  11    logger = get_logger(\"oauth_github\")\n  12    \n  13 >> GITHUB_AUTH_URL = \"https://github.com/login/oauth/authorize\"\n  14    \n  15    \n  16    def build_github_auth_url() -> str:"
+    },
+    {
+      "rule": "AUTH-OAUTH-002",
+      "rule_title": "OAuth State Parameter Missing (CSRF)",
+      "file": "app\\auth\\oauth_google.py",
+      "line": 13,
+      "severity": "high",
+      "confidence": 85.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "Always include a cryptographically random state parameter in OAuth requests. Validate the state parameter in the callback to prevent CSRF.\n",
+      "code_snippet": "  10    \n  11    GOOGLE_TOKEN_URL = \"https://oauth2.googleapis.com/token\"\n  12    GOOGLE_USERINFO_URL = \"https://www.googleapis.com/oauth2/v2/userinfo\"\n  13 >> GOOGLE_AUTH_URL = \"https://accounts.google.com/o/oauth2/v2/auth\"\n  14    \n  15    \n  16    def build_google_auth_url() -> str:"
+    },
+    {
+      "rule": "DEVOPS-YAML-012",
+      "rule_title": "Missing Pod Disruption Budget",
+      "file": "k8s\\helm\\templates\\hpa.yaml",
+      "line": 11,
+      "severity": "medium",
+      "confidence": 80.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "## PodDisruptionBudget Configuration\n- Create a PDB for every production Deployment and StatefulSet with > 1 replica\n- Use minAvailable or maxUnavailable to guarantee minimum availability\n\n## PDB Template\n```yaml\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata:\n  name: my-app-pdb\nspec:\n  minAvailable: 1\n  selector:\n    matchLabels:\n      app: my-app\n```\n\n## Best Practices\n- Set minAvailable to at least 1 for critical workloads\n- Use percentage-based values for dynamic scaling: minAvailable: \"50%\"\n- Ensure PDB selector labels match the Deployment/StatefulSet pod template labels\n- Test PDB effectiveness: kubectl drain node --dry-run\n\n## Additional Remediation\n- Use Helm chart helpers to auto-generate PDBs alongside Deployments\n- Enforce PDB creation via OPA Gatekeeper or Kyverno policies\n- Monitor PDB violations in cluster events\n- Set appropriate terminationGracePeriodSeconds for graceful shutdown\n",
+      "code_snippet": "   8    spec:\n   9      scaleTargetRef:\n  10        apiVersion: apps/v1\n  11 >>     kind: Deployment\n  12        name: {{ include \"secureai.fullname\" . }}-api\n  13      minReplicas: {{ .Values.autoscaling.api.minReplicas }}\n  14      maxReplicas: {{ .Values.autoscaling.api.maxReplicas }}"
+    },
+    {
+      "rule": "HELM-SEC-004",
+      "rule_title": "Missing Network Policy Template",
+      "file": "k8s\\helm\\templates\\hpa.yaml",
+      "line": 11,
+      "severity": "medium",
+      "confidence": 72.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "Follow security hardening guides, implement least privilege, enable audit logging",
+      "code_snippet": "   8    spec:\n   9      scaleTargetRef:\n  10        apiVersion: apps/v1\n  11 >>     kind: Deployment\n  12        name: {{ include \"secureai.fullname\" . }}-api\n  13      minReplicas: {{ .Values.autoscaling.api.minReplicas }}\n  14      maxReplicas: {{ .Values.autoscaling.api.maxReplicas }}"
+    },
+    {
+      "rule": "HELM-SEC-004",
+      "rule_title": "Missing Network Policy Template",
+      "file": "k8s\\helm\\templates\\deployment-api.yaml",
+      "line": 2,
+      "severity": "medium",
+      "confidence": 72.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "Follow security hardening guides, implement least privilege, enable audit logging",
+      "code_snippet": "   1    apiVersion: apps/v1\n   2 >> kind: Deployment\n   3    metadata:\n   4      name: {{ include \"secureai.fullname\" . }}-api\n   5      labels:"
+    },
+    {
+      "rule": "HELM-SEC-004",
+      "rule_title": "Missing Network Policy Template",
+      "file": "k8s\\helm\\templates\\deployment-worker.yaml",
+      "line": 3,
+      "severity": "medium",
+      "confidence": 72.0,
+      "ai_verdict": "true_positive",
+      "reason": "High confidence — AI bypass",
+      "suggested_fix": "Follow security hardening guides, implement least privilege, enable audit logging",
+      "code_snippet": "   1    {{- if .Values.worker.enabled }}\n   2    apiVersion: apps/v1\n   3 >> kind: Deployment\n   4    metadata:\n   5      name: {{ include \"secureai.fullname\" . }}-worker\n   6      labels:"
+    }
+  ]
+}
